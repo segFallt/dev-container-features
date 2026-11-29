@@ -6,8 +6,9 @@ A collection of reusable [dev container features](https://containers.dev/impleme
 |---------|-------------|
 | [Claude Code](#claude-code) | Claude Code CLI for AI-assisted development |
 | [Documentation as Code](#documentation-as-code) | PlantUML + Mermaid diagram-as-code environment |
+| [OpenCode](#opencode) | OpenCode V2 CLI for AI-assisted development |
 
-> **Base images:** both features install packages with `apt-get`, so they need a Debian-family base image (Debian or Ubuntu).
+> **Base images:** all features install packages with `apt-get`, so they need a Debian-family base image (Debian or Ubuntu).
 
 ---
 
@@ -189,6 +190,51 @@ mmdc -p /plantuml/puppeteer-config.json -i input.mmd -o output.svg
 ```bash
 java -jar /plantuml/plantuml.jar -tsvg input.puml
 ```
+
+---
+
+## OpenCode
+
+Installs the [OpenCode](https://opencode.ai) V2 CLI for AI-assisted development. It is a standalone native binary, so no Node.js is needed.
+
+### Usage
+
+```json
+{
+    "features": {
+        "ghcr.io/segfallt/dev-container-features/opencode:1": {}
+    }
+}
+```
+
+### Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `version` | string | `latest` | OpenCode V2 version to install (e.g., `latest` or `2.4.2`) |
+
+### Examples
+
+#### Pinned version
+
+```json
+{
+    "features": {
+        "ghcr.io/segfallt/dev-container-features/opencode:1": {
+            "version": "2.4.1"
+        }
+    }
+}
+```
+
+An unknown version fails the build. Pinning only controls the version installed at build time; the remote user can still run `opencode upgrade` without root.
+
+### What's Installed
+
+- **OpenCode V2 CLI** (`opencode`) - installed for the remote user in `~/.opencode/bin` and linked to `/usr/local/bin/opencode`, so it is on `PATH` in every shell, including non-interactive `docker exec`
+- **curl, tar, ca-certificates** - only if missing from the base image (requires `apt-get`)
+
+OpenCode configuration, permissions and `AGENTS.md` are not set up by this feature.
 
 ---
 

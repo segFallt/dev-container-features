@@ -1,0 +1,16 @@
+{
+    "name": "OpenCode",
+    "id": "opencode",
+    "version": "1.0.0",
+    "description": "Installs the OpenCode V2 CLI for AI-assisted development",
+    "options": {
+        "version": {
+            "type": "string",
+            "default": "latest",
+            "description": "OpenCode V2 version to install (e.g., 'latest' or '2.4.2')"
+        }
+    },
+    "installsAfter": [
+        "ghcr.io/devcontainers/features/common-utils"
+    ]
+}
