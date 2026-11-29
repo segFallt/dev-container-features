@@ -1,5 +1,8 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+
+# Prevent debconf prompts (e.g. tzdata on minimal Ubuntu images) from hanging the install
+export DEBIAN_FRONTEND=noninteractive
 
 # Feature options (injected by dev container CLI)
 PLANTUMLVERSION="${PLANTUMLVERSION:-1.2025.7}"
@@ -28,6 +31,12 @@ if ! apt-cache show libappindicator3-1 &>/dev/null; then
     APPINDICATOR_PKG="libayatana-appindicator3-1"
 fi
 
+# libasound2 is virtual on newer Ubuntu (24.04+), where it is replaced by libasound2t64
+ASOUND_PKG="libasound2"
+if apt-cache show libasound2t64 &>/dev/null; then
+    ASOUND_PKG="libasound2t64"
+fi
+
 apt-get install -y --no-install-recommends \
     openjdk-17-jdk \
     graphviz \
@@ -36,7 +45,7 @@ apt-get install -y --no-install-recommends \
     ca-certificates \
     fonts-liberation \
     "${APPINDICATOR_PKG}" \
-    libasound2 \
+    "${ASOUND_PKG}" \
     libatk-bridge2.0-0 \
     libatk1.0-0 \
     libc6 \
