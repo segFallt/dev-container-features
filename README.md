@@ -7,6 +7,8 @@ A collection of reusable [dev container features](https://containers.dev/impleme
 | [Claude Code](#claude-code) | Claude Code CLI for AI-assisted development |
 | [Documentation as Code](#documentation-as-code) | PlantUML + Mermaid diagram-as-code environment |
 
+> **Base images:** both features install packages with `apt-get`, so they need a Debian-family base image (Debian or Ubuntu).
+
 ---
 
 ## Claude Code

@@ -1,7 +1,7 @@
 {
     "name": "Claude Code",
     "id": "claude-code",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Installs the Claude Code CLI for AI-assisted development",
     "options": {
         "version": {
