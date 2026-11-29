@@ -1,5 +1,9 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+
+# Provided by the dev container CLI; defaults keep standalone runs sane under set -u
+_REMOTE_USER="${_REMOTE_USER:-root}"
+_REMOTE_USER_HOME="${_REMOTE_USER_HOME:-/root}"
 
 # Feature options (injected by dev container CLI)
 VERSION="${VERSION:-latest}"
@@ -20,11 +24,14 @@ apt_get_update_if_needed() {
     fi
 }
 
-# ---------- 1. Install curl (required) ----------
-if ! command -v curl &>/dev/null; then
-    echo "Installing curl..."
+# ---------- 1. Install curl and ca-certificates (required for HTTPS downloads) ----------
+missing_pkgs=()
+command -v curl &>/dev/null || missing_pkgs+=(curl)
+dpkg -s ca-certificates &>/dev/null || missing_pkgs+=(ca-certificates)
+if [ "${#missing_pkgs[@]}" -gt 0 ]; then
+    echo "Installing ${missing_pkgs[*]}..."
     apt_get_update_if_needed
-    apt-get install -y --no-install-recommends curl
+    apt-get install -y --no-install-recommends "${missing_pkgs[@]}"
 fi
 
 # ---------- 2. Install Node.js (if requested) ----------
@@ -63,13 +70,26 @@ rm -rf /var/lib/apt/lists/*
 
 # ---------- 4. Install Claude Code CLI ----------
 echo "Installing Claude Code CLI..."
-INSTALL_CMD="curl -fsSL https://claude.ai/install.sh | bash"
-if [ "${VERSION}" != "latest" ]; then
-    INSTALL_CMD="curl -fsSL https://claude.ai/install.sh | bash -s -- --version ${VERSION}"
-fi
+# Download as root to a file (not a pipe) so a failed download stops the script
+installer="$(mktemp)"
+trap 'rm -f "${installer}"' EXIT
+curl -fsSL https://claude.ai/install.sh -o "${installer}"
+chmod 0644 "${installer}" # mktemp creates 0600 root-owned; the remote user must read it
 
-# The installer must run as the non-root remote user since it installs to $HOME
+# The installer must run as the remote user since it installs to $HOME.
+# It takes the version as a positional argument (stable|latest|X.Y.Z).
+INSTALL_CMD="bash ${installer}"
+if [ "${VERSION}" != "latest" ]; then
+    INSTALL_CMD+=" $(printf '%q' "${VERSION}")"
+fi
 su - "${_REMOTE_USER}" -c "${INSTALL_CMD}"
+
+# The installer only adds ~/.local/bin to PATH for some login shells; link onto the system PATH
+ln -sf "${_REMOTE_USER_HOME}/.local/bin/claude" /usr/local/bin/claude
+if ! su - "${_REMOTE_USER}" -c "claude --version"; then
+    echo "ERROR: Claude Code CLI is not runnable for user ${_REMOTE_USER} after install." >&2
+    exit 1
+fi
 
 # ---------- 5. Write default permissions file (if requested) ----------
 if [ "${INSTALLDEFAULTPERMISSIONS}" = "true" ]; then
