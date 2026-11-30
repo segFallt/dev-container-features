@@ -6,6 +6,7 @@ stages:
   - lint
   - validate
   - test
+  - release
 
 # Run for merge requests and for the default branch only. This avoids duplicate branch pipelines
 # and skips tag pipelines. Same rules as datacenter/deployments/docker/docker-stack.
@@ -52,6 +53,7 @@ validate:
   extends: .node-job
   script:
     - ci/validate.sh
+    - ci/tag-release.test.sh
 
 # Needs the full history to diff against the base commit, hence GIT_DEPTH 0. Only git, jq and bash,
 # so it does not extend .node-job. The rules repeat the workflow rules because each sets the base ref.
@@ -107,3 +109,18 @@ test:
     # Fail fast with a clear message if the Docker service is unreachable.
     - docker info || { echo "cannot reach Docker service at $DOCKER_HOST" >&2; exit 1; }
     - ci/test.sh
+
+# Creates the feature_<id>_<version> release tags on GitLab, the source of truth. Runs after test, on the
+# default branch only (an MR pipeline has no CI_COMMIT_BRANCH), so MR pipelines create no tags. Needs the
+# masked, protected CI/CD variable RELEASE_TAG_TOKEN (see README, Publishing); the job fails without it.
+tag-release:
+  stage: release
+  image: docker:29-cli
+  # A newer pipeline must not cancel this job half-way and leave only some of the tags created.
+  interruptible: false
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - apk add --no-cache bash curl jq
+  script:
+    - ci/tag-release.sh "$CI_API_V4_URL" "$CI_PROJECT_ID" "$CI_COMMIT_SHA"

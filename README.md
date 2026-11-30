@@ -285,3 +285,15 @@ Consumers reference features using semantic versioning:
 - `ghcr.io/segFallt/dev-container-features/<feature>:1.0.0` - exact version
 
 The version in each `src/<feature>/devcontainer-feature.json` determines the published tag. Bump it to release a new version.
+
+### Release tags
+
+The GitLab `main` pipeline creates the release tag `feature_<id>_<version>` for every feature version that has none yet (`tag-release` job, `ci/tag-release.sh`). Existing tags are never moved, so an unchanged feature keeps its tag on an older commit. Merge request pipelines create no tags, and the GitHub release workflow does not tag either.
+
+To release, once the GitLab `main` pipeline, including `tag-release`, is green, push `main` and the tags to GitHub:
+
+```bash
+git fetch origin main --tags && git push github origin/main:main 'refs/tags/feature_*:refs/tags/feature_*'
+```
+
+Maintainer setup: the `tag-release` job needs the CI/CD variable `RELEASE_TAG_TOKEN`, a project access token with the `api` scope (the Tags API rejects `write_repository`) and the Developer role. Mark the variable masked and protected, and put the token's expiry date in its description. Project access tokens expire within 365 days, so rotate it before then. Without the variable the `tag-release` job fails with `RELEASE_TAG_TOKEN is not set`.
