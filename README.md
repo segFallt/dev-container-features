@@ -247,6 +247,8 @@ Prerequisites: Node.js 24, Docker, `jq`, and [shellcheck v0.11.0](https://github
 npm ci                      # installs the pinned devcontainer CLI and ajv-cli (see package.json)
 ci/lint.sh                  # shellcheck (warning level) on all scripts, strict JSON parse of metadata and scenarios
 ci/validate.sh              # validate src/*/devcontainer-feature.json against the vendored schema
+ci/generate-docs.sh         # regenerate src/*/README.md from the devcontainer-feature.json files (needs no Docker)
+ci/check-docs.sh            # fail if any src/*/README.md is stale or missing (what CI runs)
 ci/test.sh                  # test every feature
 ci/test.sh claude-code      # test one feature (any number of names)
 ci/check-version-bump.sh "$(git merge-base origin/main HEAD)"   # fail if a changed feature kept its version (needs full git history)
@@ -254,6 +256,8 @@ ci/check-version-bump.test.sh               # self-test of that check, in a thro
 ```
 
 Any change under `src/<feature>/` other than `README.md` and `NOTES.md` needs a higher `version` (plain `x.y.z`) in that feature's `devcontainer-feature.json`; CI enforces it with `ci/check-version-bump.sh`. A new or removed feature needs no bump. Compare against the merge base, as above, not against `origin/main` itself: if `main` has moved on since you branched, a plain `origin/main` comparison shows its newer versions as lowered.
+
+`src/*/README.md` are generated, so do not edit them by hand. After changing any `devcontainer-feature.json`, run `ci/generate-docs.sh` and commit the result; CI fails with the diff otherwise. Put hand-written feature docs in `src/<feature>/NOTES.md`, which the generator embeds, or in this README.
 
 Install shellcheck v0.11.0 from the release tarball, checked against the same SHA-256 that CI pins (the version in your distro's package manager is probably different):
 
@@ -272,7 +276,7 @@ tar -xJf "${archive}" && sudo install shellcheck-v0.11.0/shellcheck /usr/local/b
 
 ## Publishing
 
-GitLab is the source of truth. Every merge request, and every push to `main`, runs the GitLab pipeline (`.gitlab-ci.yml`: `lint`, `validate`, `test`), which calls the same `ci/` scripts as above. Once a Maintainer enables "Pipelines must succeed" on the project, a failed pipeline blocks the merge. GitHub is a downstream mirror: after a merge, `main` is pushed to it by hand, and GitHub Actions then publish the features to GHCR (GitHub Container Registry).
+GitLab is the source of truth. Every merge request, and every push to `main`, runs the GitLab pipeline (`.gitlab-ci.yml`, one job per check), which calls the same `ci/` scripts as above. Once a Maintainer enables "Pipelines must succeed" on the project, a failed pipeline blocks the merge. GitHub is a downstream mirror: after a merge, `main` is pushed to it by hand, and GitHub Actions then publish the features to GHCR (GitHub Container Registry).
 
 Consumers reference features using semantic versioning:
 

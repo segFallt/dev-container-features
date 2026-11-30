@@ -56,6 +56,9 @@ jobs:
           ci/check-version-bump.test.sh
           ci/check-version-bump.sh "${BASE_REF}"
 
+      - name: "Check generated READMEs"
+        run: ci/check-docs.sh
+
   test:
     runs-on: ubuntu-latest
     steps:

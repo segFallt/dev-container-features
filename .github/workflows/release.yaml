@@ -1,4 +1,4 @@
-name: "Release dev container features & generate docs"
+name: "Release dev container features"
 
 on:
   push:
@@ -22,34 +22,3 @@ jobs:
           base-path-to-features: "./src"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  docs:
-    needs: publish
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: "Generate documentation"
-        uses: devcontainers/action@v1
-        with:
-          generate-docs: "true"
-          base-path-to-features: "./src"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Push documentation updates
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git config --global user.name "github-actions[bot]"
-
-          git add -A
-          if git diff-index --quiet HEAD --; then
-            echo "No documentation changes to commit."
-            exit 0
-          fi
-
-          git commit -m "docs: auto-update feature documentation [skip ci]"
-          git push origin main
