@@ -4,6 +4,9 @@ set -euo pipefail
 # Prevent debconf prompts (e.g. tzdata on minimal Ubuntu images) from hanging the install
 export DEBIAN_FRONTEND=noninteractive
 
+# The devcontainer CLI sets _REMOTE_USER; default to root when the script runs outside it
+_REMOTE_USER="${_REMOTE_USER:-root}"
+
 # Feature options (injected by dev container CLI)
 PLANTUMLVERSION="${PLANTUMLVERSION:-1.2025.7}"
 MERMAIDVERSION="${MERMAIDVERSION:-latest}"
@@ -127,6 +130,11 @@ EOF
 chown -R "${_REMOTE_USER}:${_REMOTE_USER}" /plantuml
 
 # ---------- 7. Install Mermaid CLI ----------
+# Shared Puppeteer browser cache. containerEnv sets PUPPETEER_CACHE_DIR at runtime; export it here
+# too so the install downloads the browser into the same place the remote user's mmdc will look.
+export PUPPETEER_CACHE_DIR="${PUPPETEER_CACHE_DIR:-/usr/local/share/puppeteer}"
+mkdir -p "${PUPPETEER_CACHE_DIR}"
+
 if [ "${MERMAIDVERSION}" = "none" ]; then
     echo "Skipping Mermaid CLI install (mermaidVersion=none)."
 elif ! command -v npm &>/dev/null; then
@@ -138,7 +146,17 @@ else
     else
         MERMAID_PKG="@mermaid-js/mermaid-cli@${MERMAIDVERSION}"
     fi
-    su - "${_REMOTE_USER}" -c "npm install -g ${MERMAID_PKG}"
+    # Install as the owner of npm's global prefix: root for NodeSource (root-owned /usr), the remote
+    # user for the node feature (user-owned nvm dir). The cache must be writable by that user, because
+    # Puppeteer's postinstall swallows download errors and would otherwise leave the cache empty.
+    # `su` without `-` keeps PUPPETEER_CACHE_DIR but resets PATH, so pass PATH explicitly.
+    # --allow-scripts is needed because npm >= 11.16 skips dependency install scripts in global installs.
+    NPM_OWNER="$(stat -c %U "$(npm prefix -g)")"
+    chown "${NPM_OWNER}:" "${PUPPETEER_CACHE_DIR}"
+    su "${NPM_OWNER}" -c "PATH=$(printf '%q' "${PATH}") npm install -g --allow-scripts=puppeteer $(printf '%q' "${MERMAID_PKG}")"
 fi
+
+# The remote user's own Puppeteer installs can then download into the shared cache
+chown -R "${_REMOTE_USER}:" "${PUPPETEER_CACHE_DIR}"
 
 echo "Documentation as Code feature installation complete."
