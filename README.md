@@ -286,6 +286,8 @@ Consumers reference features using semantic versioning:
 
 The version in each `src/<feature>/devcontainer-feature.json` determines the published tag. Bump it to release a new version.
 
+Publishing runs on GitHub (`.github/workflows/release.yaml`) on every push to `main`, one run at a time. It installs the pinned tooling, runs `ci/validate.sh`, and only then runs `ci/publish.sh ghcr.io segfallt/dev-container-features`. Features are published to `ghcr.io/segfallt/dev-container-features/<feature>`; versions that already exist are skipped, so a re-run is safe. The workflow has `contents: read` and only the publish job has `packages: write`. It creates no commits and no git tags. To try it without GitHub, run a scratch registry (`docker run -d -p 5000:5000 registry:2`) and `ci/publish.sh localhost:5000 test/dcf`.
+
 ### Release tags
 
 The GitLab `main` pipeline creates the release tag `feature_<id>_<version>` for every feature version that has none yet (`tag-release` job, `ci/tag-release.sh`). Existing tags are never moved, so an unchanged feature keeps its tag on an older commit. Merge request pipelines create no tags, and the GitHub release workflow does not tag either.
