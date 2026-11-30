@@ -268,7 +268,9 @@ tar -xJf "${archive}" && sudo install shellcheck-v0.11.0/shellcheck /usr/local/b
 
 ## Publishing
 
-Features are published to GHCR (GitHub Container Registry) automatically on push to `main`. Consumers reference features using semantic versioning:
+GitLab is the source of truth. Every merge request, and every push to `main`, runs the GitLab pipeline (`.gitlab-ci.yml`: `lint`, `validate`, `test`), which calls the same `ci/` scripts as above. Once a Maintainer enables "Pipelines must succeed" on the project, a failed pipeline blocks the merge. GitHub is a downstream mirror: after a merge, `main` is pushed to it by hand, and GitHub Actions then publish the features to GHCR (GitHub Container Registry).
+
+Consumers reference features using semantic versioning:
 
 - `ghcr.io/segFallt/dev-container-features/<feature>:1` - latest v1.x.x
 - `ghcr.io/segFallt/dev-container-features/<feature>:1.0` - latest v1.0.x

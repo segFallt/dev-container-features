@@ -1,0 +1,79 @@
+# GitLab adapter for the shared scripts in ci/. It holds no check logic: every job calls one script.
+# GitLab is the source of truth: MR pipelines gate merges, and main pipelines re-check what merged.
+# GitHub (the downstream mirror) runs the same scripts from .github/workflows/.
+
+stages:
+  - lint
+  - validate
+  - test
+
+# Run for merge requests and for the default branch only. This avoids duplicate branch pipelines
+# and skips tag pipelines. Same rules as datacenter/deployments/docker/docker-stack.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+default:
+  # About 6 concurrent jobs share one Docker host, so let superseded MR pipelines cancel.
+  interruptible: true
+
+variables:
+  # GitLab only caches paths inside the project directory.
+  npm_config_cache: $CI_PROJECT_DIR/.npm
+
+# Base for jobs that run the npm-pinned tools (ajv-cli, devcontainer CLI). docker:29-cli is Alpine 3.24,
+# whose nodejs is Node 24, the same major as GitHub's setup-node.
+.node-job:
+  image: docker:29-cli
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  before_script:
+    - apk add --no-cache bash git jq nodejs npm
+    # docker:29-cli is a floating tag: fail loudly if a new Alpine changes the Node major.
+    - test "$(node -p 'process.versions.node.split(".")[0]')" = 24 || { echo "expected Node 24, got $(node -v)" >&2; exit 1; }
+    - npm ci
+
+lint:
+  stage: lint
+  # The image ships neither bash nor jq, and ci/lint.sh needs both.
+  image: koalaman/shellcheck-alpine:v0.11.0
+  before_script:
+    - apk add --no-cache bash jq
+  script:
+    - ci/lint.sh
+
+validate:
+  stage: validate
+  extends: .node-job
+  script:
+    - ci/validate.sh
+
+test:
+  stage: test
+  extends: .node-job
+  # First green run took 29.6 min (pipeline 14533); 45 min is that plus 50% headroom.
+  timeout: 45m
+  # GitLab derives the service alias `docker` from the image name, which DOCKER_HOST below relies on.
+  services:
+    - docker:29-dind
+  variables:
+    # Plain TCP without TLS: the privileged dind service joins the runner's shared network
+    # (gitlab-network), so other containers there could reach this daemon without authentication.
+    # Acceptable on this runner, which is already privileged; do not copy to a runner where that is not true.
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    # devcontainer CLI bind-mounts its test workspace from os.tmpdir(). The dind daemon is a separate
+    # container that sees the job's /builds but not its /tmp, so keep the temp dir under the project.
+    TMPDIR: $CI_PROJECT_DIR/.tmp
+  before_script:
+    - !reference [.node-job, before_script]
+    - mkdir -p "$TMPDIR"
+  script:
+    # Fail fast with a clear message if the Docker service is unreachable.
+    - docker info || { echo "cannot reach Docker service at $DOCKER_HOST" >&2; exit 1; }
+    - ci/test.sh
