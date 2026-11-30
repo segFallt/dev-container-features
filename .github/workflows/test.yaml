@@ -12,16 +12,36 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  checks:
     runs-on: ubuntu-latest
+    env:
+      SHELLCHECK_VERSION: "0.11.0"
+      SHELLCHECK_SHA256: "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
     steps:
       - uses: actions/checkout@v4
 
-      - name: "Validate devcontainer-feature.json"
-        uses: devcontainers/action@v1
+      - uses: actions/setup-node@v7.1.0
         with:
-          validate-only: "true"
-          base-path-to-features: "./src"
+          node-version: 24
+
+      - name: "Install pinned tooling"
+        run: npm ci
+
+      # The runner image ships its own shellcheck; ci/lint.sh requires exactly this version.
+      - name: "Install shellcheck"
+        run: |
+          set -euo pipefail
+          archive="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          curl -fsSLo "${RUNNER_TEMP}/${archive}" "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${archive}"
+          echo "${SHELLCHECK_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum -c -
+          tar -xJf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/shellcheck-v${SHELLCHECK_VERSION}" >> "${GITHUB_PATH}"
+
+      - name: "Lint"
+        run: ci/lint.sh
+
+      - name: "Validate devcontainer-feature.json"
+        run: ci/validate.sh
 
   test:
     runs-on: ubuntu-latest

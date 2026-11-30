@@ -241,13 +241,26 @@ OpenCode configuration, permissions and `AGENTS.md` are not set up by this featu
 
 ## Development
 
-Prerequisites: Node.js 24 and Docker.
+Prerequisites: Node.js 24, Docker, `jq`, and [shellcheck v0.11.0](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0) (exactly this version, so every CI system gives the same verdict; `ci/lint.sh` refuses any other).
 
 ```bash
-npm ci                      # installs the pinned devcontainer CLI (see package.json)
+npm ci                      # installs the pinned devcontainer CLI and ajv-cli (see package.json)
+ci/lint.sh                  # shellcheck (warning level) on all scripts, strict JSON parse of metadata and scenarios
+ci/validate.sh              # validate src/*/devcontainer-feature.json against the vendored schema
 ci/test.sh                  # test every feature
 ci/test.sh claude-code      # test one feature (any number of names)
 ```
+
+Install shellcheck v0.11.0 from the release tarball, checked against the same SHA-256 that CI pins (the version in your distro's package manager is probably different):
+
+```bash
+archive=shellcheck-v0.11.0.linux.x86_64.tar.xz
+curl -fsSLO "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/${archive}"
+echo "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198  ${archive}" | sha256sum -c -
+tar -xJf "${archive}" && sudo install shellcheck-v0.11.0/shellcheck /usr/local/bin/shellcheck
+```
+
+`npm audit` reports a high-severity advisory (GHSA-8gh8-hqwg-xf34, `fast-json-patch`) under `ajv-cli`. It is known and accepted: ajv-cli only uses that code for `--changes` and `migrate`, `ci/validate.sh` calls neither, and its inputs are trusted files in this repo.
 
 `ci/test.sh` builds one container with every selected feature at default options on `ubuntu:24.04` and runs `test/<feature>/test.sh` in it. It then runs each scenario in `test/<feature>/scenarios.json`. Any failed check makes it exit non-zero. Docker builds are slow, so a full run can take a long time.
 
