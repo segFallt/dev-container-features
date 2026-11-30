@@ -239,6 +239,20 @@ OpenCode configuration, permissions and `AGENTS.md` are not set up by this featu
 
 ---
 
+## Development
+
+Prerequisites: Node.js 24 and Docker.
+
+```bash
+npm ci                      # installs the pinned devcontainer CLI (see package.json)
+ci/test.sh                  # test every feature
+ci/test.sh claude-code      # test one feature (any number of names)
+```
+
+`ci/test.sh` builds one container with every selected feature at default options on `ubuntu:24.04` and runs `test/<feature>/test.sh` in it. It then runs each scenario in `test/<feature>/scenarios.json`. Any failed check makes it exit non-zero. Docker builds are slow, so a full run can take a long time.
+
+---
+
 ## Publishing
 
 Features are published to GHCR (GitHub Container Registry) automatically on push to `main`. Consumers reference features using semantic versioning:

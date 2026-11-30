@@ -1,7 +1,12 @@
 name: "Test dev container features"
 
+# GitHub is a one-way mirror of GitLab, so pull requests never happen here.
+# These checks run on every mirror push to main and on demand.
 on:
-  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,9 +28,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: "Run tests"
-        uses: devcontainers/action@v1
+      - uses: actions/setup-node@v7.1.0
         with:
-          run-tests: "true"
-          base-path-to-features: "./src"
-          base-path-to-feature-tests: "./test"
+          node-version: 24
+
+      - name: "Install pinned tooling"
+        run: npm ci
+
+      - name: "Run feature tests"
+        run: ci/test.sh

@@ -1,0 +1,8 @@
+{
+    "name": "dev-container-features",
+    "private": true,
+    "description": "CI tooling for the dev container features; pinned so every CI system runs the same versions",
+    "devDependencies": {
+        "@devcontainers/cli": "0.91.0"
+    }
+}
