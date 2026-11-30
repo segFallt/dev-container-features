@@ -112,7 +112,7 @@ test:
 
 # Creates the feature_<id>_<version> release tags on GitLab, the source of truth. Runs after test, on the
 # default branch only (an MR pipeline has no CI_COMMIT_BRANCH), so MR pipelines create no tags. Needs the
-# masked, protected CI/CD variable RELEASE_TAG_TOKEN (see README, Publishing); the job fails without it.
+# masked, protected CI/CD variable RELEASE_TOKEN (see README, Publishing); the job fails without it.
 tag-release:
   stage: release
   image: docker:29-cli
@@ -120,6 +120,10 @@ tag-release:
   interruptible: false
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    # The Maintainer-created CI/CD variable is called RELEASE_TOKEN. ci/tag-release.sh reads RELEASE_TAG_TOKEN
+    # and must not know vendor variable names, so the adapter maps one to the other here.
+    RELEASE_TAG_TOKEN: $RELEASE_TOKEN
   before_script:
     - apk add --no-cache bash curl jq
   script:
