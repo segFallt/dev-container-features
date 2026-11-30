@@ -172,6 +172,7 @@ Node.js and npm must be available (either from the base image, the `node` featur
 - **Mermaid CLI** (`mmdc`) - renders Mermaid diagrams from the command line
 - **Puppeteer config** at `/plantuml/puppeteer-config.json` - headless Chrome flags for `mmdc`
 - **Chromium dependencies** - system libraries required by Puppeteer's bundled Chromium
+- **Chromium for Puppeteer** in `/usr/local/share/puppeteer`, owned by the remote user. The feature sets `PUPPETEER_CACHE_DIR` to that path, so `mmdc` and the remote user's own Puppeteer installs share it. Login shells (`su -`, `sudo -i`) and plain `sudo` clear the variable, so set it again there.
 - **VS Code extensions** - PlantUML, Mermaid preview/editing, and Markdown support
 - **Node.js** (optional) - if not already provided by another feature
 
