@@ -249,7 +249,11 @@ ci/lint.sh                  # shellcheck (warning level) on all scripts, strict 
 ci/validate.sh              # validate src/*/devcontainer-feature.json against the vendored schema
 ci/test.sh                  # test every feature
 ci/test.sh claude-code      # test one feature (any number of names)
+ci/check-version-bump.sh "$(git merge-base origin/main HEAD)"   # fail if a changed feature kept its version (needs full git history)
+ci/check-version-bump.test.sh               # self-test of that check, in a throwaway git repo
 ```
+
+Any change under `src/<feature>/` other than `README.md` and `NOTES.md` needs a higher `version` (plain `x.y.z`) in that feature's `devcontainer-feature.json`; CI enforces it with `ci/check-version-bump.sh`. A new or removed feature needs no bump. Compare against the merge base, as above, not against `origin/main` itself: if `main` has moved on since you branched, a plain `origin/main` comparison shows its newer versions as lowered.
 
 Install shellcheck v0.11.0 from the release tarball, checked against the same SHA-256 that CI pins (the version in your distro's package manager is probably different):
 

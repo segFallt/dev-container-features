@@ -53,6 +53,29 @@ validate:
   script:
     - ci/validate.sh
 
+# Needs the full history to diff against the base commit, hence GIT_DEPTH 0. Only git, jq and bash,
+# so it does not extend .node-job. The rules repeat the workflow rules because each sets the base ref.
+# Known limit: an MR is compared with its merge base, so two parallel MRs that both bump a feature to the
+# same version each pass, and only the post-merge main pipeline fails (publishing skips the second one).
+check-version-bump:
+  stage: validate
+  image: docker:29-cli
+  variables:
+    GIT_DEPTH: 0
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      variables:
+        BASE_REF: $CI_MERGE_REQUEST_DIFF_BASE_SHA
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      # All zeros on the first push to a branch, which the script accepts.
+      variables:
+        BASE_REF: $CI_COMMIT_BEFORE_SHA
+  before_script:
+    - apk add --no-cache bash git jq
+  script:
+    - ci/check-version-bump.test.sh
+    - ci/check-version-bump.sh "$BASE_REF"
+
 test:
   stage: test
   extends: .node-job
