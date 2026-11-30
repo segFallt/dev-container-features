@@ -20,5 +20,8 @@ jobs:
         with:
           publish-features: "true"
           base-path-to-features: "./src"
+          # Tags are created by the GitLab main pipeline (ci/tag-release.sh) and pushed with main.
+          # Temporary: #9 replaces this step with one that does not tag.
+          disable-repo-tagging: "true"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
