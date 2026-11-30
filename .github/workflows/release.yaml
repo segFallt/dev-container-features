@@ -5,23 +5,44 @@ on:
     branches:
       - main
 
+# Least privilege: only the publish job below can write packages.
 permissions:
-  contents: write
-  packages: write
+  contents: read
+
+# One release at a time. With cancel-in-progress false a newer push waits (and replaces any older
+# waiting run), which is safe because publishing works from HEAD and skips versions that exist.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v4
-
-      - name: "Publish features"
-        uses: devcontainers/action@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          publish-features: "true"
-          base-path-to-features: "./src"
-          # Tags are created by the GitLab main pipeline (ci/tag-release.sh) and pushed with main.
-          # Temporary: #9 replaces this step with one that does not tag.
-          disable-repo-tagging: "true"
+          # This job never pushes; do not leave its write-capable GITHUB_TOKEN in the runner's git config
+          # where an npm install script could read it.
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: "Install pinned tooling"
+        run: npm ci
+
+      # Nothing is published unless the metadata is valid. Lint and the feature tests run in GitLab
+      # (before the merge) and in test.yaml on this same push.
+      - name: "Validate devcontainer-feature.json"
+        run: ci/validate.sh
+
+      # The CLI reads GITHUB_TOKEN for ghcr.io, so no login step is needed. It does not create git tags;
+      # those are created by the GitLab main pipeline (ci/tag-release.sh) and pushed with main.
+      - name: "Publish features"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ci/publish.sh ghcr.io segfallt/dev-container-features
