@@ -76,6 +76,13 @@ check-version-bump:
     - ci/check-version-bump.test.sh
     - ci/check-version-bump.sh "$BASE_REF"
 
+# Fails when a committed src/*/README.md is stale or missing. The default shallow clone is enough: it only needs `git status`.
+check-docs:
+  stage: validate
+  extends: .node-job
+  script:
+    - ci/check-docs.sh
+
 test:
   stage: test
   extends: .node-job
