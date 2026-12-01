@@ -47,7 +47,7 @@ Installs the [Claude Code](https://docs.anthropic.com/en/docs/claude-code) CLI f
 }
 ```
 
-This installs the latest Claude Code CLI and writes default permissions. Node.js must already be available in the base image or via another feature. To use `docker run`/`docker exec` permissions, add `ghcr.io/devcontainers/features/docker-in-docker:2` as a companion feature.
+This installs the latest Claude Code CLI and writes default permissions. Node.js must already be available in the base image or via another feature. To use `docker run`/`docker exec` permissions, add `ghcr.io/devcontainers/features/docker-in-docker:4` as a companion feature.
 
 #### With Node.js
 
@@ -81,11 +81,13 @@ Add `docker-in-docker` as a companion feature to make `docker run`/`docker exec`
 ```json
 {
     "features": {
-        "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+        "ghcr.io/devcontainers/features/docker-in-docker:4": {},
         "ghcr.io/segFallt/dev-container-features/claude-code:1": {}
     }
 }
 ```
+
+Use major version 4 or later. Version 2 selects legacy iptables when the image is built, so its Docker daemon fails to start on hosts whose kernel has no legacy iptables (xtables-legacy) support, for example Ubuntu 26.04 and GitHub's `ubuntu-latest` runners.
 
 ### What's Installed
 
