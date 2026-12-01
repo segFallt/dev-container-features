@@ -253,8 +253,11 @@ ci/generate-docs.sh         # regenerate src/*/README.md from the devcontainer-f
 ci/check-docs.sh            # fail if any src/*/README.md is stale or missing (what CI runs)
 ci/test.sh                  # test every feature
 ci/test.sh claude-code      # test one feature (any number of names)
+ci/test.sh --changed-since "$(git merge-base origin/main HEAD)"   # test only the features this branch can affect (what an MR pipeline runs; needs full git history)
+ci/changed-features.sh "$(git merge-base origin/main HEAD)"       # print those features, one per line
 ci/check-version-bump.sh "$(git merge-base origin/main HEAD)"   # fail if a changed feature kept its version (needs full git history)
 ci/check-version-bump.test.sh               # self-test of that check, in a throwaway git repo
+ci/changed-features.test.sh                 # self-test of ci/changed-features.sh and ci/test.sh --changed-since, in a throwaway git repo
 ```
 
 Any change under `src/<feature>/` other than `README.md` and `NOTES.md` needs a higher `version` (plain `x.y.z`) in that feature's `devcontainer-feature.json`; CI enforces it with `ci/check-version-bump.sh`. A new or removed feature needs no bump. Compare against the merge base, as above, not against `origin/main` itself: if `main` has moved on since you branched, a plain `origin/main` comparison shows its newer versions as lowered.
@@ -279,6 +282,8 @@ tar -xJf "${archive}" && sudo install shellcheck-v0.11.0/shellcheck /usr/local/b
 ## Publishing
 
 GitLab is the source of truth. Every merge request, and every push to `main`, runs the GitLab pipeline (`.gitlab-ci.yml`, one job per check), which calls the same `ci/` scripts as above. Once a Maintainer enables "Pipelines must succeed" on the project, a failed pipeline blocks the merge. GitHub is a downstream mirror: after a merge, `main` is pushed to it by hand, and GitHub Actions then publish the features to GHCR (GitHub Container Registry).
+
+Merge request pipelines test only the features the change can affect, and skip the feature tests when none is affected (a change to this README or to a lint or validation script, for example); `main` pipelines still test every feature before the release tags are created. A change under `src/<feature>/` or `test/<feature>/` affects that feature, except `src/<feature>/README.md` and `NOTES.md`. A change to a shared test input (`ci/test.sh`, `ci/changed-features.sh`, `package.json`, `package-lock.json`, `.gitlab-ci.yml`, `.gitattributes`) tests every feature.
 
 Consumers reference features using semantic versioning:
 

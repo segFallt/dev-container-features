@@ -63,6 +63,10 @@ jobs:
       - name: "Self-test tag-release"
         run: ci/tag-release.test.sh
 
+      # Same self-test the GitLab validate job runs, so both adapters give the same verdict.
+      - name: "Self-test changed-features"
+        run: ci/changed-features.test.sh
+
   test:
     runs-on: ubuntu-latest
     steps:
