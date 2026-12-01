@@ -20,8 +20,14 @@ check "puppeteer config has no-sandbox" bash -c "grep -q 'no-sandbox' /plantuml/
 # The checks below only mean something for a non-root user (the node feature prefix is user-owned).
 check "test runs as a non-root user" bash -c 'test "$(id -u)" -ne 0'
 check "puppeteer cache dir is writable by the remote user" bash -c 'test -n "${PUPPETEER_CACHE_DIR}" && test -w "${PUPPETEER_CACHE_DIR}"'
-# The top-level dir being writable is not enough: the browser dirs inside it must belong to the user too.
-check "puppeteer cache is owned by the remote user, recursively" bash -c 'test -d "${PUPPETEER_CACHE_DIR:?}" && test -z "$(find "${PUPPETEER_CACHE_DIR}" ! -user "$(id -un)" -print -quit)"'
+# The cache is shared through the puppeteer group, so it survives the CLI changing the remote user's uid.
+check "remote user is in the puppeteer group" bash -c 'id -nG | tr " " "\n" | grep -qx puppeteer'
+check "puppeteer cache belongs to the puppeteer group, recursively" bash -c 'test -d "${PUPPETEER_CACHE_DIR:?}" && test -z "$(find "${PUPPETEER_CACHE_DIR}" ! -group puppeteer -print -quit)"'
+check "puppeteer cache dirs are group-writable and setgid" bash -c 'test -z "$(find "${PUPPETEER_CACHE_DIR:?}" -type d ! -perm -2070 -print -quit)"'
+# Mode, not access: files owned by the remote user would pass an access check even without group write.
+check "puppeteer cache entries are group-writable, recursively" bash -c 'test -z "$(find "${PUPPETEER_CACHE_DIR:?}" ! -type l ! -perm -g+w -print -quit)"'
+# Symlinks always show mode 777, so leave them out.
+check "puppeteer cache is not world-writable" bash -c 'test -z "$(find "${PUPPETEER_CACHE_DIR:?}" ! -type l -perm -o+w -print -quit)"'
 # Real download as the remote user. 130.0.6723.116 differs from the build mermaid-cli 12.x (Puppeteer 25)
 # and 11.x (Puppeteer 23.11.1, 131.0.6778.204) install, so the download is never a no-op.
 check "remote user can download a browser into the shared cache" bash -c 'test -d "${PUPPETEER_CACHE_DIR:?}" && npx --yes @puppeteer/browsers@3.3.0 install chrome-headless-shell@130.0.6723.116 --path "${PUPPETEER_CACHE_DIR}"'
