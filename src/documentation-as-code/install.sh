@@ -149,6 +149,7 @@ else
     # Install as the owner of npm's global prefix: root for NodeSource (root-owned /usr), the remote
     # user for the node feature (user-owned nvm dir). The cache must be writable by that user, because
     # Puppeteer's postinstall swallows download errors and would otherwise leave the cache empty.
+    # NPM_OWNER need not be in the puppeteer group, so own the dir for the install; the group block below restores it.
     # `su` without `-` keeps PUPPETEER_CACHE_DIR but resets PATH, so pass PATH explicitly.
     # --allow-scripts is needed because npm >= 11.16 skips dependency install scripts in global installs.
     NPM_OWNER="$(stat -c %U "$(npm prefix -g)")"
@@ -156,7 +157,18 @@ else
     su "${NPM_OWNER}" -c "PATH=$(printf '%q' "${PATH}") npm install -g --allow-scripts=puppeteer $(printf '%q' "${MERMAID_PKG}")"
 fi
 
-# The remote user's own Puppeteer installs can then download into the shared cache
-chown -R "${_REMOTE_USER}:" "${PUPPETEER_CACHE_DIR}"
+# Share the cache through a group, not the remote user's uid: the dev container CLI can change that uid when the
+# container is created (updateRemoteUserUID) and only re-owns the home folder. Same pattern as the node feature's
+# nvm group.
+PUPPETEER_GROUP="puppeteer"
+getent group "${PUPPETEER_GROUP}" >/dev/null || groupadd -r "${PUPPETEER_GROUP}"
+if [ "${_REMOTE_USER}" != "root" ]; then
+    usermod -aG "${PUPPETEER_GROUP}" "$(id -un "${_REMOTE_USER}")"
+fi
+# chgrp -R changes symlinks themselves, not their targets
+chgrp -R "${PUPPETEER_GROUP}" "${PUPPETEER_CACHE_DIR}"
+chmod -R g+rwX "${PUPPETEER_CACHE_DIR}"
+# setgid: files and dirs created later inherit the group (not group write; that follows the creator's umask)
+find "${PUPPETEER_CACHE_DIR}" -type d -exec chmod g+s {} +
 
 echo "Documentation as Code feature installation complete."
