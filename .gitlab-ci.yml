@@ -92,7 +92,12 @@ test:
   timeout: 45m
   # GitLab derives the service alias `docker` from the image name, which DOCKER_HOST below relies on.
   services:
-    - docker:29-dind
+    - name: docker:29-dind
+      # A new data root in Docker 29 uses the containerd image store, whose BuildKit export
+      # ("exporting layers" + "unpacking") takes minutes per build. The classic overlay2 store takes seconds.
+      # Full test run: 1749 s -> 936 s (dev-tools/dev-container-features#17).
+      # Recheck when the tag moves past 29: later majors may drop the legacy graph drivers.
+      command: ["--feature", "containerd-snapshotter=false"]
   variables:
     # Plain TCP without TLS: the privileged dind service joins the runner's shared network
     # (gitlab-network), so other containers there could reach this daemon without authentication.
