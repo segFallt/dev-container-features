@@ -297,7 +297,9 @@ The GitLab `main` pipeline creates the release tag `feature_<id>_<version>` for 
 To release, once the GitLab `main` pipeline, including `tag-release`, is green, push `main` and the tags to GitHub:
 
 ```bash
-git fetch origin main --tags && git push github origin/main:main 'refs/tags/feature_*:refs/tags/feature_*'
+git fetch origin main --tags --force && git push github origin/main:main 'refs/tags/feature_*:refs/tags/feature_*'
 ```
+
+GitLab is the source of truth for tags. `--force` on the fetch only lets it replace stale local tags; the push is not forced, so it never moves a tag that already exists on GitHub. Keep it that way: do not copy `--force` onto the push.
 
 Maintainer setup: the `tag-release` job needs the CI/CD variable `RELEASE_TOKEN` (`.gitlab-ci.yml` hands it to `ci/tag-release.sh` as `RELEASE_TAG_TOKEN`), a project access token with the `api` scope (the Tags API rejects `write_repository`) and the Developer role. Mark the variable masked and protected, and put the token's expiry date in its description. Project access tokens expire within 365 days, so rotate it before then. Without the variable the `tag-release` job fails with `RELEASE_TAG_TOKEN is not set`, which is the script's name for it. Do not also create a CI/CD variable named `RELEASE_TAG_TOKEN`: a project variable of that name takes precedence over the mapping in `.gitlab-ci.yml`.
