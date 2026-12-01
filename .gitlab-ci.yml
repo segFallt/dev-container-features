@@ -54,6 +54,7 @@ validate:
   script:
     - ci/validate.sh
     - ci/tag-release.test.sh
+    - ci/changed-features.test.sh
 
 # Needs the full history to diff against the base commit, hence GIT_DEPTH 0. Only git, jq and bash,
 # so it does not extend .node-job. The rules repeat the workflow rules because each sets the base ref.
@@ -107,13 +108,21 @@ test:
     # devcontainer CLI bind-mounts its test workspace from os.tmpdir(). The dind daemon is a separate
     # container that sees the job's /builds but not its /tmp, so keep the temp dir under the project.
     TMPDIR: $CI_PROJECT_DIR/.tmp
+  # The rules repeat the workflow rules because the MR run sets the base ref and needs full history to diff
+  # against it. An MR tests only the features it can affect (none: it skips the feature tests); main tests all.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      variables:
+        BASE_REF: $CI_MERGE_REQUEST_DIFF_BASE_SHA
+        GIT_DEPTH: 0
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   before_script:
     - !reference [.node-job, before_script]
     - mkdir -p "$TMPDIR"
   script:
     # Fail fast with a clear message if the Docker service is unreachable.
     - docker info || { echo "cannot reach Docker service at $DOCKER_HOST" >&2; exit 1; }
-    - ci/test.sh
+    - ci/test.sh ${BASE_REF:+--changed-since "$BASE_REF"}
 
 # Creates the feature_<id>_<version> release tags on GitLab, the source of truth. Runs after test, on the
 # default branch only (an MR pipeline has no CI_COMMIT_BRANCH), so MR pipelines create no tags. Needs the
