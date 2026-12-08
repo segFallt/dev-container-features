@@ -175,6 +175,7 @@ Node.js and npm must be available (either from the base image, the `node` featur
 - **Puppeteer config** at `/plantuml/puppeteer-config.json` - headless Chrome flags for `mmdc`
 - **Chromium dependencies** - system libraries required by Puppeteer's bundled Chromium
 - **Chromium for Puppeteer** in `/usr/local/share/puppeteer`, which belongs to the `puppeteer` group. The feature creates that group and adds the remote user to it, so the cache stays writable when the dev container CLI changes the user's uid to match the host. Other users need to join the group to write to the browsers the feature installed, and browsers a user downloads later are writable only by that user. The feature sets `PUPPETEER_CACHE_DIR` to that path, so `mmdc` and the remote user's own Puppeteer installs share it. Login shells (`su -`, `sudo -i`) and plain `sudo` clear the variable, so set it again there.
+- **Chrome check** - after installing Mermaid CLI, the install extracts any browser download Puppeteer left unextracted (its own extraction silently fails on Node 26) and fails with an error naming the missing Chrome if none is present, instead of leaving `mmdc` unable to render.
 - **VS Code extensions** - PlantUML, Mermaid preview/editing, and Markdown support
 - **Node.js** (optional) - if not already provided by another feature
 
