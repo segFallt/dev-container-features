@@ -168,7 +168,7 @@ Node.js and npm must be available (either from the base image, the `node` featur
 
 ### What's Installed
 
-- **Java 17** (OpenJDK) - runtime for PlantUML
+- **JDK 17 where available, otherwise the base's default JDK** - runtime for PlantUML
 - **Graphviz** - graph layout engine used by PlantUML
 - **PlantUML JAR** at `/plantuml/plantuml.jar`
 - **Mermaid CLI** (`mmdc`) - renders Mermaid diagrams from the command line

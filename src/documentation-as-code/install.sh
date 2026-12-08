@@ -25,8 +25,14 @@ apt_get_update_if_needed() {
 }
 
 # ---------- 1. System dependencies ----------
-echo "Installing system dependencies (Java 17, Graphviz, Chromium/Puppeteer libs)..."
+echo "Installing system dependencies (JDK 17 where available, otherwise the base's default JDK; Graphviz; Chromium/Puppeteer libs)..."
 apt_get_update_if_needed
+
+# JDK 17 where the base offers it (Ubuntu 24.04, Debian 12); otherwise the base's default JDK (Debian 13 has no JDK 17)
+JDK_PKG="openjdk-17-jdk"
+if ! apt-cache show openjdk-17-jdk &>/dev/null; then
+    JDK_PKG="default-jdk"
+fi
 
 # Determine the correct appindicator package name (older vs newer Ubuntu/Debian)
 APPINDICATOR_PKG="libappindicator3-1"
@@ -41,7 +47,7 @@ if apt-cache show libasound2t64 &>/dev/null; then
 fi
 
 apt-get install -y --no-install-recommends \
-    openjdk-17-jdk \
+    "${JDK_PKG}" \
     graphviz \
     curl \
     git \
