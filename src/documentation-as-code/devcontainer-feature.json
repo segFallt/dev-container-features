@@ -1,7 +1,7 @@
 {
     "name": "Documentation as Code",
     "id": "documentation-as-code",
-    "version": "1.1.5",
+    "version": "1.1.6",
     "description": "Installs PlantUML, Mermaid CLI, and supporting tools for diagram-as-code documentation workflows",
     "options": {
         "plantumlVersion": {

@@ -86,6 +86,7 @@ apt-get install -y --no-install-recommends \
     libxss1 \
     libxtst6 \
     lsb-release \
+    unzip \
     wget \
     xdg-utils
 
@@ -161,6 +162,43 @@ else
     NPM_OWNER="$(stat -c %U "$(npm prefix -g)")"
     chown "${NPM_OWNER}:" "${PUPPETEER_CACHE_DIR}"
     su "${NPM_OWNER}" -c "PATH=$(printf '%q' "${PATH}") npm install -g --allow-scripts=puppeteer $(printf '%q' "${MERMAID_PKG}")"
+
+    # Puppeteer deletes a browser archive once it has extracted it, so a leftover zip means the extraction failed
+    # silently: extract-zip 2.0.1 (in @puppeteer/browsers 2.6.1, used by mermaid-cli 11.4.1) stops early on Node 26.
+    # Extract those archives with unzip, which does not depend on Node.
+    # shortcut: assumes the Puppeteer 22+ cache layout <browser>/<buildId>-<archive>.zip -> <browser>/linux-<buildId>/. Puppeteer 19 (mermaid-cli 10.x)
+    # names its archive chrome-linux.zip and arm64 uses linux_arm-<buildId>; both end in the loud failure below, not a silent one.
+    for archive in "${PUPPETEER_CACHE_DIR}"/*/*.zip; do
+        [ -e "${archive}" ] || continue
+        archive_name="$(basename "${archive}" .zip)"
+        browser_dir="${archive%/*}/linux-${archive_name%%-*}"
+        echo "Extracting ${archive} (Puppeteer's extraction did not finish)..."
+        su "${NPM_OWNER}" -c "unzip -oq $(printf '%q' "${archive}") -d $(printf '%q' "${browser_dir}") && rm -f $(printf '%q' "${archive}")"
+    done
+
+    # Puppeteer swallows download and extraction errors, so fail here instead of when the first diagram renders.
+    # Ask the Puppeteer that mermaid-cli resolves where it expects its browsers: from Puppeteer 22 on, mmdc launches
+    # chrome-headless-shell (headless: 'shell') next to the full chrome. Puppeteer 19 (mermaid-cli 10.x) throws on an options
+    # object, so the second path is asked for only on Puppeteer 22+. executablePath() is async since Puppeteer 24.
+    MERMAID_CLI_PACKAGE_JSON="$(npm root -g)/@mermaid-js/mermaid-cli/package.json"
+    if ! BROWSER_PATHS="$(node -e '
+        const fs = require("fs");
+        const resolve = require("module").createRequire(process.argv[1]);
+        const puppeteer = resolve("puppeteer");
+        const major = parseInt(resolve("puppeteer/package.json").version, 10);
+        const calls = [puppeteer.executablePath()];
+        if (major >= 22) calls.push(puppeteer.executablePath({ headless: "shell" }));
+        Promise.all(calls).then((paths) => {
+            const missing = [...new Set(paths)].filter((path) => !fs.existsSync(path));
+            [...new Set(paths)].forEach((path) => console.log((missing.includes(path) ? "missing " : "found   ") + path));
+            process.exit(missing.length ? 1 : 0);
+        });' "${MERMAID_CLI_PACKAGE_JSON}")"; then
+        echo "ERROR: a browser for Puppeteer is missing after installing Mermaid CLI (cache ${PUPPETEER_CACHE_DIR}); mmdc cannot render diagrams." >&2
+        echo "${BROWSER_PATHS:-no path reported}" >&2
+        exit 1
+    fi
+    echo "Browsers for Puppeteer:"
+    echo "${BROWSER_PATHS}"
 fi
 
 # Share the cache through a group, not the remote user's uid: the dev container CLI can change that uid when the

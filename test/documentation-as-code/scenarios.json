@@ -20,5 +20,14 @@
             "ghcr.io/devcontainers/features/node:1": {},
             "documentation-as-code": {}
         }
+    },
+    "with_node_default": {
+        "image": "mcr.microsoft.com/devcontainers/base:trixie",
+        "features": {
+            "ghcr.io/devcontainers/features/node:2": {},
+            "documentation-as-code": {
+                "mermaidVersion": "11.4.1"
+            }
+        }
     }
 }
