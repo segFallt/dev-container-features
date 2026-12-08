@@ -7,7 +7,7 @@ source dev-container-features-test-lib
 
 # Scenario with_node_feature: Node.js comes from the devcontainers node feature (nodeVersion=none),
 # so npm's global prefix is owned by the remote user.
-check "java 17 is installed" bash -c "java -version 2>&1 | grep -q '17'"
+check "java 17 is installed" bash -c "java -version 2>&1 | grep -q 'version \"17\.'"
 check "graphviz dot is on PATH" bash -c "command -v dot"
 check "plantuml.jar exists" bash -c "test -f /plantuml/plantuml.jar"
 check "plantuml runs" bash -c "java -jar /plantuml/plantuml.jar -version"
