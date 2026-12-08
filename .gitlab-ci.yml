@@ -23,10 +23,12 @@ variables:
   # GitLab only caches paths inside the project directory.
   npm_config_cache: $CI_PROJECT_DIR/.npm
 
-# Base for jobs that run the npm-pinned tools (ajv-cli, devcontainer CLI). docker:29-cli is Alpine 3.24,
-# whose nodejs is Node 24, the same major as GitHub's setup-node.
+# Base for jobs that run the npm-pinned tools (ajv-cli, devcontainer CLI). The tag pins Alpine 3.24, whose
+# nodejs is Node 24, the same major as GitHub's setup-node. The floating docker:29-cli moved to Alpine 3.25,
+# which only has Node 26. When you bump the tag, keep Node 24, or move the guard below and the node-version
+# of every setup-node step in .github/workflows/ to the new major in one change.
 .node-job:
-  image: docker:29-cli
+  image: docker:29.10.1-cli-alpine3.24
   cache:
     key:
       files:
@@ -35,7 +37,7 @@ variables:
       - .npm/
   before_script:
     - apk add --no-cache bash git jq nodejs npm
-    # docker:29-cli is a floating tag: fail loudly if a new Alpine changes the Node major.
+    # Fail loudly if a tag bump changes the Node major (see the comment above .node-job).
     - test "$(node -p 'process.versions.node.split(".")[0]')" = 24 || { echo "expected Node 24, got $(node -v)" >&2; exit 1; }
     - npm ci
 
