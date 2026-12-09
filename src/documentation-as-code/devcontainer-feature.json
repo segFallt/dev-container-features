@@ -1,7 +1,7 @@
 {
     "name": "Documentation as Code",
     "id": "documentation-as-code",
-    "version": "1.1.6",
+    "version": "1.1.7",
     "description": "Installs PlantUML, Mermaid CLI, and supporting tools for diagram-as-code documentation workflows",
     "options": {
         "plantumlVersion": {
@@ -17,7 +17,7 @@
         "nodeVersion": {
             "type": "string",
             "default": "none",
-            "description": "Node.js version to install (e.g., '20', '22', 'lts'). Set to 'none' to skip."
+            "description": "Node.js version to install (e.g., '22', '24', 'lts'). Set to 'none' to skip."
         }
     },
     "containerEnv": {

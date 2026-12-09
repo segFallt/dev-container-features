@@ -121,7 +121,7 @@ Node.js and npm must be available (either from the base image, the `node` featur
 |--------|------|---------|-------------|
 | `plantumlVersion` | string | `1.2025.7` | PlantUML JAR version to install |
 | `mermaidVersion` | string | `latest` | `@mermaid-js/mermaid-cli` version to install. Set to `none` to skip. |
-| `nodeVersion` | string | `none` | Node.js version to install (e.g., `20`, `22`, `lts`). Set to `none` to skip. |
+| `nodeVersion` | string | `none` | Node.js version to install (e.g., `22`, `24`, `lts`). Set to `none` to skip. |
 
 ### Examples
 
